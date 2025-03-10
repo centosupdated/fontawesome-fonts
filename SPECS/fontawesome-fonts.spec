@@ -2,7 +2,7 @@ Name:		fontawesome-fonts
 Summary:	Support files for the FontAwesome fonts
 Epoch:		1
 Version:	6.7.2
-Release:	1%{?dist}
+Release:	2%{?dist}
 
 License:	MIT
 URL:		https://fontawesome.com/
@@ -112,6 +112,10 @@ mkdir -p %{buildroot}%{_datadir}/fontawesome
 cp -a css js less metadata scss sprites svgs webfonts \
    %{buildroot}%{_datadir}/fontawesome
 
+# Create unversioned fontawesome directory
+mkdir -p %{buildroot}%{_datadir}/fonts/fontawesome
+cp %{fonts1} %{buildroot}%{_datadir}/fonts/fontawesome
+
 # Fix up the generated metainfo; see bz 1943727
 sed -e 's,updatecontact,update_contact,g' \
     -e 's,<!\[CDATA\[\([^]]*\)\]\]>,\1,g' \
@@ -123,6 +127,7 @@ sed -e 's,updatecontact,update_contact,g' \
 %fontfiles -a
 
 %files all
+%{_datadir}/fonts/fontawesome/
 
 %files web
 %doc CHANGELOG.md README* UPGRADING.md
@@ -130,6 +135,9 @@ sed -e 's,updatecontact,update_contact,g' \
 %{_datadir}/fontawesome/
 
 %changelog
+* Mon Mar 10 2024 Joel Capitao <jcapitao@redhat.com> - 1:6.7.2-2
+- Create unversioned fontawesome directory
+
 * Tue Dec 17 2024 Jerry James <loganjerry@gmail.com> - 1:6.7.2-1
 - Version 6.7.2
 
