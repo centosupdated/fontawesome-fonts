@@ -1,202 +1,91 @@
-Name:		fontawesome-fonts
-Summary:	Support files for the FontAwesome fonts
+%global fontname fontawesome
+%global fontconf 60-%{fontname}.conf
+
+Name:		%{fontname}-fonts
 Epoch:		1
-Version:	6.7.2
-Release:	2%{?dist}
+Version:	4.7.0
+Release:	13%{?dist}
 
-License:	MIT
-URL:		https://fontawesome.com/
-VCS:		git:https://github.com/FortAwesome/Font-Awesome.git
-BuildArch:	noarch
-
-%global _desc %{expand:
-Font Awesome gives you scalable vector icons that can instantly be
-customized - size, color, drop shadow, and anything that can be done
-with the power of CSS.}
-
-%global fontlicense	OFL-1.1-RFN
-%global fontlicenses	LICENSE.txt
-%global fontdocs	CHANGELOG.md README.md UPGRADING.md
-%global fontorg		com.fontawesome
-
-%global fontfamily1	FontAwesome 6 Free
-%global fontsummary1	Iconic font set
-%global fonts1		otfs/*Free*
-%global fontconfs1	%{SOURCE3}
-%global fontpkgheader1	%{expand:
-# This can be removed when F42 reaches EOL
-Obsoletes:	fontawesome5-free-fonts < 5.15.4-5
-Provides:	fontawesome5-free-fonts = %{version}-%{release}
-}
-%global fontdescription1 %{expand:%_desc
-
-The FontAwesome Free Fonts contain large numbers of icons packaged as
-font files.}
-
-%global fontfamily2	FontAwesome 6 Brands Regular
-%global fontsummary2	Iconic font set
-%global fonts2		otfs/*Brands*
-%global fontconfs2	%{SOURCE4}
-%global fontpkgheader2	%{expand:
-# This can be removed when F42 reaches EOL
-Obsoletes:	fontawesome5-brands-fonts < 5.15.4-5
-Provides:	fontawesome5-brands-fonts = %{version}-%{release}
-}
-%global fontdescription2 %{expand:%_desc
-
-The FontAwesome Brand Fonts contain brand logos packaged as font files.}
-
-Source0:	https://github.com/FortAwesome/Font-Awesome/archive/%{version}/Font-Awesome-%{version}.tar.gz
-# Script to generate Source2
-Source1:	trademarks.py
+Summary:	Iconic font set
+License:	OFL
+URL:		http://fontawesome.io
+Source0:	font-awesome-%{version}.zip
+Source1:	%{name}-fontconfig.conf
 Source2:	README-Trademarks.txt
-Source3:	60-%{fontpkgname1}.conf
-Source4:	60-%{fontpkgname2}.conf
+BuildArch:	noarch
+BuildRequires:	fontpackages-devel
+BuildRequires:	ttembed
+Requires:	fontpackages-filesystem
 
-# Not for upstream.  This patch modifies the CSS to point to local OpenType
-# font files, rather than to the eot, svg, ttf, woff, and woff2 web fonts, as
-# required by Fedora's font packaging guidelines.
-Patch:          %{name}-opentype-css.patch
 
-%description %_desc
+%description
+Font Awesome gives you scalable vector icons that can instantly be
+customized — size, color, drop shadow, and anything that can be done with the
+power of CSS.
 
-%fontpkg -a
-
-# NOTE: We would like to do this here:
-#%%fontmetapkg -d %%_desc
-# However, the fontmetapkg macro has no facility for adding Obsoletes and
-# Provides, so we expand it by hand.
-%package all
-Summary:	Metapackage that requires all Font Awesome fonts
-Requires:	fontawesome-6-brands-fonts = 1:%{version}-%{release}
-Requires:	fontawesome-6-free-fonts = 1:%{version}-%{release}
-
-# This can be removed when F42 reaches EOL
-Obsoletes:	fontawesome5-fonts-all < 5.15.4-5
-Provides:	fontawesome5-fonts-all = %{version}-%{release}
-
-%description all %_desc
-
-This package is a metapackage that ensures all Font Awesome fonts are
-installed.
+This package contains OpenType and TrueType font files which are typically used
+locally.
 
 %package web
-License:	CC-BY-4.0
-Summary:	Iconic font set, JavaScript and SVG files
+License:	OFL and MIT
+Requires:	%{fontname}-fonts = %{?epoch:%{epoch}:}%{version}-%{release}
+Summary:	Iconic font set, web files
 
-# This can be removed when F42 reaches EOL
-Obsoletes:	fontawesome5-fonts < 5.15.4-5
-Provides:	fontawesome5-fonts = %{version}-%{release}
-Obsoletes:	fontawesome5-fonts-web < 5.15.4-5
-Provides:	fontawesome5-fonts-web = %{version}-%{release}
+%description web
+Font Awesome gives you scalable vector icons that can instantly be
+customized — size, color, drop shadow, and anything that can be done with the
+power of CSS.
 
-%description web %_desc
-
-This package contains CSS, SCSS and LESS style files for each of the
-fonts in the FontAwesome family, as well as JSON and YAML metadata.
-It also contains JavaScript, TTF, and SVG files, which are typically
-used on web pages.
+This package contains CSS, SCSS and LESS style files as well as Web Open Font
+Format versions 1 and 2, Embedded OpenType and SVG font files which are
+typically used on the web.
 
 %prep
-%autosetup -n Font-Awesome-%{version} -p1
+%setup -q -n font-awesome-%{version}
 cp -p %SOURCE2 .
 
 %build
-%fontbuild -a
+ttembed fonts/*.ttf fonts/*.otf
 
 %install
-%fontinstall -a
+install -m 0755 -d %{buildroot}%{_fontdir}
+install -m 0644 -p fonts/*.ttf fonts/*.otf fonts/*.woff fonts/*.svg fonts/*.woff2 fonts/*.eot %{buildroot}%{_fontdir}
 
-# Install the web files
-mkdir -p %{buildroot}%{_datadir}/fontawesome
-cp -a css js less metadata scss sprites svgs webfonts \
-   %{buildroot}%{_datadir}/fontawesome
+install -m 0755 -d %{buildroot}%{_fontconfig_templatedir} \
+		%{buildroot}%{_fontconfig_confdir}
 
-# Create unversioned fontawesome directory
-mkdir -p %{buildroot}%{_datadir}/fonts/fontawesome
-cp %{fonts1} %{buildroot}%{_datadir}/fonts/fontawesome
+install -m 0644 -p %{SOURCE1} \
+		%{buildroot}%{_fontconfig_templatedir}/%{fontconf}
 
-# Fix up the generated metainfo; see bz 1943727
-sed -e 's,updatecontact,update_contact,g' \
-    -e 's,<!\[CDATA\[\([^]]*\)\]\]>,\1,g' \
-    -i %{buildroot}%{_metainfodir}/*.metainfo.xml
+ln -s %{_fontconfig_templatedir}/%{fontconf} \
+		%{buildroot}%{_fontconfig_confdir}/%{fontconf}
 
-%check
-%fontcheck -a
+mkdir -p %{buildroot}%{_datadir}/font-awesome-web/
+cp -a css less scss %{buildroot}%{_datadir}/font-awesome-web/
 
-%fontfiles -a
+# files:
+%_font_pkg -f %{fontconf} *.ttf *.otf
+%exclude %{_datadir}/fonts/fontawesome/fontawesome-webfont.svg
+%exclude %{_datadir}/fonts/fontawesome/fontawesome-webfont.woff
+%exclude %{_datadir}/fonts/fontawesome/fontawesome-webfont.woff2
+%exclude %{_datadir}/fonts/fontawesome/fontawesome-webfont.eot
 
-%files all
-%{_datadir}/fonts/fontawesome/
+%doc README-Trademarks.txt
 
 %files web
-%doc CHANGELOG.md README* UPGRADING.md
-%license LICENSE.txt
-%{_datadir}/fontawesome/
+%{_datadir}/font-awesome-web/
+%{_datadir}/fonts/fontawesome/fontawesome-webfont.svg
+%{_datadir}/fonts/fontawesome/fontawesome-webfont.woff
+%{_datadir}/fonts/fontawesome/fontawesome-webfont.woff2
+%{_datadir}/fonts/fontawesome/fontawesome-webfont.eot
 
 %changelog
-* Mon Mar 10 2024 Joel Capitao <jcapitao@redhat.com> - 1:6.7.2-2
-- Create unversioned fontawesome directory
+* Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 1:4.7.0-13
+- Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
+  Related: rhbz#1991688
 
-* Tue Dec 17 2024 Jerry James <loganjerry@gmail.com> - 1:6.7.2-1
-- Version 6.7.2
-
-* Wed Nov 20 2024 Jerry James <loganjerry@gmail.com> - 1:6.7.1-1
-- Version 6.7.1
-
-* Tue Nov 19 2024 Jerry James <loganjerry@gmail.com> - 1:6.7.0-1
-- Version 6.7.0
-
-* Wed Jul 17 2024 Fedora Release Engineering <releng@fedoraproject.org> - 1:6.6.0-2
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_41_Mass_Rebuild
-
-* Wed Jul 17 2024 Jerry James <loganjerry@gmail.com> - 1:6.6.0-1
-- Version 6.6.0
-
-* Tue Jul 16 2024 Jerry James <loganjerry@gmail.com> - 1:6.5.2-2
-- Fix VCS field
-
-* Wed Apr 03 2024 Jerry James <loganjerry@gmail.com> - 1:6.5.2-1
-- Version 6.5.2
-
-* Wed Jan 24 2024 Fedora Release Engineering <releng@fedoraproject.org> - 1:6.5.1-3
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_40_Mass_Rebuild
-
-* Fri Jan 19 2024 Fedora Release Engineering <releng@fedoraproject.org> - 1:6.5.1-2
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_40_Mass_Rebuild
-
-* Sat Dec  2 2023 Jerry James <loganjerry@gmail.com> - 1:6.5.1-1
-- Version 6.5.1
-
-* Thu Nov 30 2023 Jerry James <loganjerry@gmail.com> - 1:6.5.0-1
-- Version 6.5.0
-
-* Thu Aug  3 2023 Jerry James <loganjerry@gmail.com> - 1:6.4.2-1
-- Version 6.4.2
-
-* Tue Jul 18 2023 Jerry James <loganjerry@gmail.com> - 1:6.4.0-2
-- Remove redundant metainfo checks
-
-* Mon Apr 10 2023 Jerry James <loganjerry@gmail.com> - 1:6.4.0-2
-- Move obsoletes/provides to the right package (rhbz#2185459)
-
-* Tue Mar 28 2023 Jerry James <loganjerry@gmail.com> - 1:6.4.0-1
-- Version 6.4.0
-- Convert License tags to SPDX
-- Comply with the font policy
-- Update trademarks.py for python3
-
-* Thu Jan 19 2023 Fedora Release Engineering <releng@fedoraproject.org> - 1:4.7.0-15
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_38_Mass_Rebuild
-
-* Thu Jul 21 2022 Fedora Release Engineering <releng@fedoraproject.org> - 1:4.7.0-14
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_37_Mass_Rebuild
-
-* Thu Jan 20 2022 Fedora Release Engineering <releng@fedoraproject.org> - 1:4.7.0-13
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_36_Mass_Rebuild
-
-* Wed Jul 21 2021 Fedora Release Engineering <releng@fedoraproject.org> - 1:4.7.0-12
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_35_Mass_Rebuild
+* Thu Apr 15 2021 Mohan Boddu <mboddu@redhat.com> - 1:4.7.0-12
+- Rebuilt for RHEL 9 BETA on Apr 15th 2021. Related: rhbz#1947937
 
 * Tue Jan 26 2021 Fedora Release Engineering <releng@fedoraproject.org> - 1:4.7.0-11
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_34_Mass_Rebuild
